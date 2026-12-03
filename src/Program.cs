@@ -11,7 +11,7 @@ internal static class Program
         if (!isFirstInstance)
         {
             MessageBox.Show(
-                "Coffee Break is already running — look for the cup icon in the system tray.",
+                "Coffee Break is already running - look for the cup icon in the system tray.",
                 "Coffee Break", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }

@@ -1,6 +1,6 @@
 # Coffee Break
 
-A small Windows system tray app that keeps your PC awake — with a clear choice between keeping only the **computer** awake and keeping the **display** on too.
+A small Windows system tray app that keeps your PC awake - with a clear choice between keeping only the **computer** awake and keeping the **display** on too.
 
 ## Modes
 
@@ -14,12 +14,12 @@ A small Windows system tray app that keeps your PC awake — with a clear choice
 
 - **Right-click** the cup icon to pick a mode, a duration, or autostart.
 - **Double-click** toggles between *Off* and the last mode you used.
-- **Duration** — *Unlimited*, or 15 min / 30 min / 1 h / 2 h / 4 h / 8 h. When time is up the app switches itself off and shows a notification. Remaining time is shown in the menu and in the icon tooltip.
-- **Start with Windows** — adds the app to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no admin rights needed).
+- **Duration** - *Unlimited*, or 15 min / 30 min / 1 h / 2 h / 4 h / 8 h. When time is up the app switches itself off and shows a notification. Remaining time is shown in the menu and in the icon tooltip.
+- **Start with Windows** - adds the app to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no admin rights needed).
 
 The selected mode and duration are restored on the next start. A running countdown continues where it left off, or ends as *Off* if it expired while the app was closed. Settings live in `%APPDATA%\CoffeeBreak\settings.json`.
 
-> Windows 11 puts new tray icons in the hidden overflow area — drag the cup onto the taskbar to keep it visible.
+> Windows 11 puts new tray icons in the hidden overflow area - drag the cup onto the taskbar to keep it visible.
 
 ## How it works
 

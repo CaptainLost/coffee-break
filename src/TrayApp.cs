@@ -31,7 +31,7 @@ internal sealed class TrayApp : ApplicationContext
         var isFirstLaunch = !_settingsStore.FileExists;
         _settings = _settingsStore.LoadOrDefault();
 
-        _offItem = new ToolStripMenuItem("Off — normal Windows behavior", null, (_, _) => SwitchTo(KeepAwakeMode.Off));
+        _offItem = new ToolStripMenuItem("Off - normal Windows behavior", null, (_, _) => SwitchTo(KeepAwakeMode.Off));
         _keepSystemAwakeItem = new ToolStripMenuItem("Keep computer awake (display may turn off)", null, (_, _) => SwitchTo(KeepAwakeMode.KeepSystemAwake));
         _keepSystemAndDisplayAwakeItem = new ToolStripMenuItem("Keep computer and display awake", null, (_, _) => SwitchTo(KeepAwakeMode.KeepSystemAndDisplayAwake));
         _durationMenu = new ToolStripMenuItem("Duration");
@@ -139,7 +139,7 @@ internal sealed class TrayApp : ApplicationContext
 
         SwitchTo(KeepAwakeMode.Off);
         _trayIcon.ShowBalloonTip(BalloonTimeoutMilliseconds, AppName,
-            "Time is up — the computer can sleep and the display can turn off again.",
+            "Time is up - the computer can sleep and the display can turn off again.",
             ToolTipIcon.Info);
     }
 
