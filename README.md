@@ -4,7 +4,7 @@ A small Windows system tray app that keeps your PC awake - with a clear choice b
 
 ## Download
 
-Grab `CoffeeBreak-<version>-win-x64.exe` from the latest [release](https://github.com/CaptainLost/coffee-break/releases/latest). It is a single ~2 MB file that runs on any 64-bit Windows 10/11 without installing .NET.
+Grab `CoffeeBreak-<version>-win-x64.exe` from the latest [release](https://github.com/CaptainLost/coffee-break/releases/latest). It is a single ~2 MB file that runs on any 64-bit Windows 10/11 without installing .NET. Since 1.1.0 there is only this one file: the separate `-requires-dotnet` build is gone because the app no longer needs .NET at all.
 
 No installer: put the exe anywhere and run it. Windows SmartScreen may warn on first launch because the file is not code-signed - choose *More info* > *Run anyway*.
 
@@ -18,10 +18,12 @@ No installer: put the exe anywhere and run it. Windows SmartScreen may warn on f
 
 ## Usage
 
-- **Right-click** the cup icon to pick a mode, a duration, or autostart.
+- **Right-click** the cup icon to pick a mode, a duration, or autostart. The menu is a native Windows menu, so it looks like the rest of the system.
+- **Keyboard** - press Win+B, move to the cup with the arrow keys, then Enter or Shift+F10 opens the menu.
 - **Double-click** toggles between *Off* and the last mode you used.
-- **Duration** - *Unlimited*, or 15 min / 30 min / 1 h / 2 h / 4 h / 8 h. When time is up the app switches itself off and shows a notification. Remaining time is shown in the menu and in the icon tooltip.
+- **Duration** - *Unlimited*, or 15 min / 30 min / 1 h / 2 h / 4 h / 8 h. While a countdown runs, the menu and the icon tooltip show how long is left and when it ends, for example `Remaining: 0:42:17 (ends at 17:35)`, or `(ends tomorrow at 01:35)` past midnight. The line keeps ticking while the menu is open. When time is up the app switches itself off and shows a notification.
 - **Start with Windows** - adds the app to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (no admin rights needed).
+- **Exit** - removes the icon and restores normal power behavior right away.
 
 The selected mode and duration are restored on the next start. A running countdown continues where it left off, or ends as *Off* if it expired while the app was closed. Settings live in `%APPDATA%\CoffeeBreak\settings.json`.
 
@@ -59,11 +61,11 @@ The result is `publish/CoffeeBreak.exe`, about 2.3 MB, with no .NET runtime need
 
 ## Releasing
 
-Pushing a version tag builds, tests and publishes the executable to GitHub Releases:
+Pushing a version tag builds, tests and publishes `CoffeeBreak-<version>-win-x64.exe` to GitHub Releases, with release notes generated from the commits:
 
 ```
-git tag v1.0.0
-git push origin v1.0.0
+git tag -a v1.2.0 -m "Coffee Break 1.2.0"
+git push origin v1.2.0
 ```
 
 ## Project layout
@@ -71,6 +73,7 @@ git push origin v1.0.0
 ```
 CoffeeBreak.slnx
 .github/workflows/       release pipeline
+docs/superpowers/        design notes and implementation plans
 src/                     tray application (Win32, Native AOT)
 tests/CoffeeBreak.Tests/ xUnit tests for settings, countdown, session restore, tray menu and icon
 ```
