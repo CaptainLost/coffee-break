@@ -4,10 +4,7 @@ A small Windows system tray app that keeps your PC awake - with a clear choice b
 
 ## Download
 
-Grab the latest version from [Releases](https://github.com/CaptainLost/coffee-break/releases/latest):
-
-- `CoffeeBreak-<version>-win-x64.exe` - single file, runs on any 64-bit Windows 10/11.
-- `CoffeeBreak-<version>-win-x64-requires-dotnet.exe` - tiny file, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) installed.
+Grab `CoffeeBreak-<version>-win-x64.exe` from the latest [release](https://github.com/CaptainLost/coffee-break/releases/latest). It is a single ~2 MB file that runs on any 64-bit Windows 10/11 without installing .NET.
 
 No installer: put the exe anywhere and run it. Windows SmartScreen may warn on first launch because the file is not code-signed - choose *More info* > *Run anyway*.
 
@@ -52,17 +49,17 @@ dotnet test CoffeeBreak.slnx
 dotnet run --project src
 ```
 
-To get a single, self-contained executable:
+To get the single native executable (Native AOT):
 
 ```
-dotnet publish src -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
+dotnet publish src -c Release -r win-x64 -o publish
 ```
 
-The self-contained file is ~50 MB because it bundles the .NET runtime. Use `--self-contained false` instead for a small executable that requires the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) on the target machine.
+The result is `publish/CoffeeBreak.exe`, about 2.3 MB, with no .NET runtime needed on the target machine. Publishing needs the Visual Studio "Desktop development with C++" workload. With Visual Studio 2026, also add `C:\Program Files (x86)\Microsoft Visual Studio\Installer` to `PATH` before publishing, because its build tools call `vswhere.exe` without a full path.
 
 ## Releasing
 
-Pushing a version tag builds, tests and publishes both executables to GitHub Releases:
+Pushing a version tag builds, tests and publishes the executable to GitHub Releases:
 
 ```
 git tag v1.0.0
@@ -74,6 +71,6 @@ git push origin v1.0.0
 ```
 CoffeeBreak.slnx
 .github/workflows/       release pipeline
-src/                     tray application (WinForms)
-tests/CoffeeBreak.Tests/ xUnit tests for settings, countdown and session restore
+src/                     tray application (Win32, Native AOT)
+tests/CoffeeBreak.Tests/ xUnit tests for settings, countdown, session restore, tray menu and icon
 ```

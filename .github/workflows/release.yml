@@ -26,11 +26,9 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart("v")
-          dotnet publish src -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:Version=$version -o publish/self-contained
-          dotnet publish src -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:Version=$version -o publish/framework-dependent
+          dotnet publish src -c Release -r win-x64 -p:Version=$version -o publish/aot
           New-Item -ItemType Directory -Force release | Out-Null
-          Copy-Item publish/self-contained/CoffeeBreak.exe "release/CoffeeBreak-$version-win-x64.exe"
-          Copy-Item publish/framework-dependent/CoffeeBreak.exe "release/CoffeeBreak-$version-win-x64-requires-dotnet.exe"
+          Copy-Item publish/aot/CoffeeBreak.exe "release/CoffeeBreak-$version-win-x64.exe"
 
       - name: Create GitHub release
         shell: pwsh
