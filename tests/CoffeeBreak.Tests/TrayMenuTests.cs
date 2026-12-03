@@ -72,7 +72,6 @@ public sealed class TrayMenuTests
         var menu = TrayMenu.Build(State(mode: KeepAwakeMode.KeepSystemAwake));
 
         Assert.DoesNotContain(menu.OfType<MenuCommand>(), item => item.Text.StartsWith("Remaining:", StringComparison.Ordinal));
-        Assert.DoesNotContain(menu.OfType<MenuCommand>(), item => item.Text.StartsWith("Ends", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -83,22 +82,9 @@ public sealed class TrayMenuTests
         var entryAfterSubmenu = menu[menu.ToList().FindIndex(entry => entry is MenuSubmenu) + 1];
 
         var remaining = Assert.IsType<MenuCommand>(entryAfterSubmenu);
-        Assert.Equal("Remaining: 0:42:17", remaining.Text);
+        Assert.Equal("Remaining: 0:42:17 (ends at 17:35)", remaining.Text);
         Assert.False(remaining.Enabled);
         Assert.Null(remaining.Action);
-    }
-
-    [Fact]
-    public void End_time_follows_remaining_during_a_countdown()
-    {
-        var menu = TrayMenu.Build(State(mode: KeepAwakeMode.KeepSystemAwake, durationMinutes: 60, countdown: RunningCountdown));
-
-        var entryAfterRemaining = menu[menu.ToList().FindIndex(entry => entry is MenuSubmenu) + 2];
-
-        var endsAt = Assert.IsType<MenuCommand>(entryAfterRemaining);
-        Assert.Equal("Ends at 17:35", endsAt.Text);
-        Assert.False(endsAt.Enabled);
-        Assert.Null(endsAt.Action);
     }
 
     [Theory]

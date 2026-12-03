@@ -14,10 +14,7 @@ internal static class TrayMenu
         ];
 
         if (state.Countdown is { } countdown)
-        {
-            entries.Add(InformationItem(countdown.RemainingText));
-            entries.Add(InformationItem(countdown.EndsAtText));
-        }
+            entries.Add(InformationItem(countdown.Text));
 
         entries.AddRange(
         [

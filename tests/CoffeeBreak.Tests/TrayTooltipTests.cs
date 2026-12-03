@@ -21,6 +21,6 @@ public sealed class TrayTooltipTests
 
         var text = TrayTooltip.Text(KeepAwakeMode.KeepSystemAndDisplayAwake, countdown);
 
-        Assert.Equal("Coffee Break: computer and display stay awake\nRemaining: 1:05:09\nEnds at 17:35", text);
+        Assert.Equal("Coffee Break: computer and display stay awake\nRemaining: 1:05:09 (ends at 17:35)", text);
     }
 }

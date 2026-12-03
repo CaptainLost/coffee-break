@@ -15,6 +15,6 @@ internal static class TrayTooltip
 
         return countdown is null
             ? $"{AppName}: {status}"
-            : $"{AppName}: {status}\n{countdown.RemainingText}\n{countdown.EndsAtText}";
+            : $"{AppName}: {status}\n{countdown.Text}";
     }
 }
