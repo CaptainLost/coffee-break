@@ -70,3 +70,8 @@ WM_APP
 NOTIFYICON_VERSION_4
 TRACK_POPUP_MENU_FLAGS
 GetMenuItemCount
+SetMenuItemInfo
+FindWindowEx
+SendMessage
+InvalidateRect
+MN_GETHMENU

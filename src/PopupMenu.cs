@@ -6,11 +6,18 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace CoffeeBreak;
 
-internal static unsafe class PopupMenu
+internal sealed unsafe class PopupMenu
 {
-    public static TrayAction? Show(HWND owner, IReadOnlyList<MenuEntry> entries, int x, int y)
+    private const string MenuWindowClass = "#32768";
+
+    private HMENU _openMenu;
+
+    public bool IsOpen => !_openMenu.IsNull;
+
+    public TrayAction? Show(HWND owner, IReadOnlyList<MenuEntry> entries, int x, int y)
     {
         var menu = CreateMenu();
+        _openMenu = menu;
         try
         {
             List<TrayAction> actions = [];
@@ -25,7 +32,47 @@ internal static unsafe class PopupMenu
         }
         finally
         {
+            _openMenu = HMENU.Null;
             PInvoke.DestroyMenu(menu);
+        }
+    }
+
+    public void RefreshInformationTexts(IReadOnlyList<MenuEntry> entries)
+    {
+        if (!IsOpen || PInvoke.GetMenuItemCount(_openMenu) != entries.Count)
+            return;
+
+        for (var position = 0; position < entries.Count; position++)
+        {
+            if (entries[position] is MenuCommand { Action: null } information)
+                SetText(_openMenu, (uint)position, information.Text);
+        }
+
+        RepaintOpenMenu();
+    }
+
+    private static void SetText(HMENU menu, uint position, string text)
+    {
+        fixed (char* textPointer = text)
+        {
+            var item = new MENUITEMINFOW
+            {
+                cbSize = (uint)sizeof(MENUITEMINFOW),
+                fMask = MENU_ITEM_MASK.MIIM_STRING,
+                dwTypeData = new PWSTR(textPointer),
+            };
+            PInvoke.SetMenuItemInfo(menu, position, true, &item);
+        }
+    }
+
+    private void RepaintOpenMenu()
+    {
+        var window = HWND.Null;
+        while (!(window = PInvoke.FindWindowEx(HWND.Null, window, MenuWindowClass, null)).IsNull)
+        {
+            var shownMenu = PInvoke.SendMessage(window, PInvoke.MN_GETHMENU, default, default);
+            if (shownMenu.Value == (nint)_openMenu.Value)
+                PInvoke.InvalidateRect(window, (RECT*)null, true);
         }
     }
 

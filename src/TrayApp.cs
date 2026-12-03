@@ -10,6 +10,7 @@ internal sealed class TrayApp : IDisposable
     private readonly Countdown _countdown = Countdown.UsingSystemUptime();
     private readonly TrayWindow _window = new();
     private readonly NotifyIcon _trayIcon;
+    private readonly PopupMenu _menu = new();
 
     private Dictionary<KeepAwakeMode, NativeIcon> _iconsByMode = [];
     private int _iconSizeInPixels;
@@ -48,9 +49,7 @@ internal sealed class TrayApp : IDisposable
 
     private void ShowMenu(int x, int y)
     {
-        var state = new TrayMenuState(_currentMode, _settings.DurationMinutes, CurrentCountdownStatus(), Autostart.IsEnabled);
-
-        switch (PopupMenu.Show(_window.Handle, TrayMenu.Build(state), x, y))
+        switch (_menu.Show(_window.Handle, TrayMenu.Build(CurrentMenuState()), x, y))
         {
             case TrayAction.SwitchMode switchMode:
                 SwitchTo(switchMode.Mode);
@@ -114,6 +113,8 @@ internal sealed class TrayApp : IDisposable
         if (!_countdown.HasElapsed)
         {
             RefreshTrayIcon();
+            if (_menu.IsOpen)
+                _menu.RefreshInformationTexts(TrayMenu.Build(CurrentMenuState()));
             return;
         }
 
@@ -156,6 +157,9 @@ internal sealed class TrayApp : IDisposable
 
         DisposeIcons(previousIcons);
     }
+
+    private TrayMenuState CurrentMenuState() =>
+        new(_currentMode, _settings.DurationMinutes, CurrentCountdownStatus(), Autostart.IsEnabled);
 
     private CountdownStatus? CurrentCountdownStatus() =>
         _countdown.Remaining is { } remaining && _settings.CountdownEndsAtUtc is { } endsAtUtc
