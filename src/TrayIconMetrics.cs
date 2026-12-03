@@ -1,40 +1,30 @@
-using System.Runtime.InteropServices;
+using Windows.Win32;
+using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.UI.HiDpi;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace CoffeeBreak;
 
 internal static class TrayIconMetrics
 {
-    private const int SmallIconWidthMetricIndex = 49;
-    private const uint FallBackToPrimaryMonitor = 1;
-    private const int EffectiveDpiType = 0;
-    private const int SuccessHResult = 0;
+    private const int DpiAwareMetricsBuild = 14393;
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativePoint
+    public static unsafe int CurrentSmallIconSizeOnPrimaryMonitor()
     {
-        public int X;
-        public int Y;
-    }
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, DpiAwareMetricsBuild))
+            return PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSMICON);
 
-    [DllImport("user32.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern IntPtr MonitorFromPoint(NativePoint point, uint flags);
+        var primaryMonitor = PInvoke.MonitorFromPoint(default, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTOPRIMARY);
 
-    [DllImport("shcore.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
+        uint dpi;
+        uint unusedVerticalDpi;
+        if (PInvoke.GetDpiForMonitor(primaryMonitor, MONITOR_DPI_TYPE.MDT_EFFECTIVE_DPI, &dpi, &unusedVerticalDpi).Succeeded)
+        {
+            var size = PInvoke.GetSystemMetricsForDpi(SYSTEM_METRICS_INDEX.SM_CXSMICON, dpi);
+            if (size > 0)
+                return size;
+        }
 
-    [DllImport("user32.dll")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int GetSystemMetricsForDpi(int index, uint dpi);
-
-    public static int CurrentSmallIconSizeOnPrimaryMonitor()
-    {
-        var primaryMonitor = MonitorFromPoint(new NativePoint(), FallBackToPrimaryMonitor);
-        if (GetDpiForMonitor(primaryMonitor, EffectiveDpiType, out var dpi, out _) != SuccessHResult)
-            return SystemInformation.SmallIconSize.Width;
-
-        var size = GetSystemMetricsForDpi(SmallIconWidthMetricIndex, dpi);
-        return size > 0 ? size : SystemInformation.SmallIconSize.Width;
+        return PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSMICON);
     }
 }

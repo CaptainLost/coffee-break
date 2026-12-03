@@ -1,93 +1,68 @@
-using Microsoft.Win32;
-
 namespace CoffeeBreak;
 
-internal sealed class TrayApp : ApplicationContext
+internal sealed class TrayApp : IDisposable
 {
-    private const string AppName = "Coffee Break";
-    private const int BalloonTimeoutMilliseconds = 5000;
+    private const string FirstLaunchHint = "Right-click the cup to choose a mode. Double-click toggles on/off.";
+    private const string TimeIsUpMessage = "Time is up - the computer can sleep and the display can turn off again.";
 
     private readonly SettingsStore _settingsStore = SettingsStore.ForCurrentUser();
     private readonly Settings _settings;
     private readonly Countdown _countdown = Countdown.UsingSystemUptime();
-    private readonly System.Windows.Forms.Timer _countdownTicker = new() { Interval = 1000 };
-    private readonly SynchronizationContext _uiContext;
-    private readonly Font _menuHeaderFont;
+    private readonly TrayWindow _window = new();
     private readonly NotifyIcon _trayIcon;
 
-    private readonly ToolStripMenuItem _offItem;
-    private readonly ToolStripMenuItem _keepSystemAwakeItem;
-    private readonly ToolStripMenuItem _keepSystemAndDisplayAwakeItem;
-    private readonly ToolStripMenuItem _durationMenu;
-    private readonly ToolStripMenuItem _remainingTimeItem;
-    private readonly ToolStripMenuItem _autostartItem;
-
-    private Dictionary<KeepAwakeMode, Icon> _iconsByMode = [];
+    private Dictionary<KeepAwakeMode, NativeIcon> _iconsByMode = [];
     private int _iconSizeInPixels;
     private KeepAwakeMode _currentMode = KeepAwakeMode.Off;
+    private bool _isShutDown;
 
     public TrayApp()
     {
         var isFirstLaunch = !_settingsStore.FileExists;
         _settings = _settingsStore.LoadOrDefault();
+        _trayIcon = new NotifyIcon(_window.Handle, TrayWindow.TrayCallbackMessage);
 
-        _offItem = new ToolStripMenuItem("Off - normal Windows behavior", null, (_, _) => SwitchTo(KeepAwakeMode.Off));
-        _keepSystemAwakeItem = new ToolStripMenuItem("Keep computer awake (display may turn off)", null, (_, _) => SwitchTo(KeepAwakeMode.KeepSystemAwake));
-        _keepSystemAndDisplayAwakeItem = new ToolStripMenuItem("Keep computer and display awake", null, (_, _) => SwitchTo(KeepAwakeMode.KeepSystemAndDisplayAwake));
-        _durationMenu = new ToolStripMenuItem("Duration");
-        _remainingTimeItem = new ToolStripMenuItem { Enabled = false, Visible = false };
-        _autostartItem = new ToolStripMenuItem("Start with Windows", null, (_, _) => ToggleAutostart());
-
-        foreach (var (label, minutes) in KeepAwakeDurations.Options)
-            _durationMenu.DropDownItems.Add(new ToolStripMenuItem(label, null, (_, _) => ChangeDuration(minutes)) { Tag = minutes });
-
-        var menu = new ContextMenuStrip();
-        _menuHeaderFont = new Font(menu.Font, FontStyle.Bold);
-        menu.Items.AddRange(
-        [
-            new ToolStripLabel(AppName) { Font = _menuHeaderFont },
-            new ToolStripSeparator(),
-            _offItem,
-            _keepSystemAwakeItem,
-            _keepSystemAndDisplayAwakeItem,
-            new ToolStripSeparator(),
-            _durationMenu,
-            _remainingTimeItem,
-            new ToolStripSeparator(),
-            _autostartItem,
-            new ToolStripSeparator(),
-            new ToolStripMenuItem("Exit", null, (_, _) => ExitThread()),
-        ]);
-        menu.Opening += (_, _) => RefreshMenu();
-
-        _uiContext = SynchronizationContext.Current
-            ?? throw new InvalidOperationException("TrayApp must be created on a WinForms UI thread.");
-
-        _trayIcon = new NotifyIcon { ContextMenuStrip = menu };
-        _trayIcon.MouseDoubleClick += (_, e) =>
-        {
-            if (e.Button == MouseButtons.Left)
-                ToggleBetweenOffAndLastActiveMode();
-        };
-
-        _countdownTicker.Tick += (_, _) => OnCountdownTick();
-        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        _window.TrayIconDoubleClicked += ToggleBetweenOffAndLastActiveMode;
+        _window.ContextMenuRequested += ShowMenu;
+        _window.TimerTicked += OnCountdownTick;
+        _window.TrayIconSizeMayHaveChanged += RecreateIconsIfTraySizeChanged;
+        _window.TaskbarRecreated += OnTaskbarRecreated;
+        _window.SessionEnding += Shutdown;
 
         RecreateIconsIfTraySizeChanged();
         RestoreStateFromLastSession();
-        _trayIcon.Visible = true;
 
         if (isFirstLaunch)
-            _trayIcon.ShowBalloonTip(BalloonTimeoutMilliseconds, AppName,
-                "Right-click the cup to choose a mode. Double-click toggles on/off.",
-                ToolTipIcon.Info);
+            _trayIcon.ShowBalloon(TrayTooltip.AppName, FirstLaunchHint, BalloonKind.Info);
     }
+
+    public int Run() => _window.Run();
 
     private void RestoreStateFromLastSession()
     {
         var plan = SessionRestore.Plan(_settings, DateTime.UtcNow);
         Activate(plan.Mode, plan.CountdownDuration);
+    }
+
+    private void ShowMenu(int x, int y)
+    {
+        var state = new TrayMenuState(_currentMode, _settings.DurationMinutes, _countdown.Remaining, Autostart.IsEnabled);
+
+        switch (PopupMenu.Show(_window.Handle, TrayMenu.Build(state), x, y))
+        {
+            case TrayAction.SwitchMode switchMode:
+                SwitchTo(switchMode.Mode);
+                break;
+            case TrayAction.ChangeDuration changeDuration:
+                ChangeDuration(changeDuration.Minutes);
+                break;
+            case TrayAction.ToggleAutostart:
+                ToggleAutostart();
+                break;
+            case TrayAction.Exit:
+                Shutdown();
+                break;
+        }
     }
 
     private void SwitchTo(KeepAwakeMode mode) => Activate(mode, _settings.CountdownDuration);
@@ -111,7 +86,10 @@ internal sealed class TrayApp : ApplicationContext
         else
             _countdown.Start(countdownDuration.Value);
 
-        _countdownTicker.Enabled = _countdown.IsRunning;
+        if (_countdown.IsRunning)
+            _window.StartTimer();
+        else
+            _window.StopTimer();
 
         if (mode != KeepAwakeMode.Off)
             _settings.LastActiveMode = mode;
@@ -127,7 +105,7 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (!_countdown.IsRunning)
         {
-            _countdownTicker.Stop();
+            _window.StopTimer();
             return;
         }
 
@@ -138,9 +116,7 @@ internal sealed class TrayApp : ApplicationContext
         }
 
         SwitchTo(KeepAwakeMode.Off);
-        _trayIcon.ShowBalloonTip(BalloonTimeoutMilliseconds, AppName,
-            "Time is up - the computer can sleep and the display can turn off again.",
-            ToolTipIcon.Info);
+        _trayIcon.ShowBalloon(TrayTooltip.AppName, TimeIsUpMessage, BalloonKind.Info);
     }
 
     private void ToggleAutostart()
@@ -151,15 +127,16 @@ internal sealed class TrayApp : ApplicationContext
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
-            _trayIcon.ShowBalloonTip(BalloonTimeoutMilliseconds, AppName, $"Could not change autostart: {ex.Message}", ToolTipIcon.Error);
+            _trayIcon.ShowBalloon(TrayTooltip.AppName, $"Could not change autostart: {ex.Message}", BalloonKind.Error);
         }
     }
 
-    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
-        _uiContext.Post(_ => RecreateIconsIfTraySizeChanged(), null);
-
-    private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e) =>
-        _uiContext.Post(_ => RecreateIconsIfTraySizeChanged(), null);
+    private void OnTaskbarRecreated()
+    {
+        _trayIcon.Readd();
+        RecreateIconsIfTraySizeChanged();
+        RefreshTrayIcon();
+    }
 
     private void RecreateIconsIfTraySizeChanged()
     {
@@ -169,73 +146,45 @@ internal sealed class TrayApp : ApplicationContext
 
         var previousIcons = _iconsByMode;
         _iconsByMode = Enum.GetValues<KeepAwakeMode>()
-            .ToDictionary(mode => mode, mode => IconFactory.CreateCupIcon(mode, size));
+            .ToDictionary(mode => mode, mode => CupIconRenderer.CreateIcon(mode, size));
         _iconSizeInPixels = size;
 
-        _trayIcon.Icon = _iconsByMode[_currentMode];
+        if (previousIcons.Count > 0)
+            RefreshTrayIcon();
+
         DisposeIcons(previousIcons);
     }
 
     private void RefreshTrayIcon()
     {
-        _trayIcon.Icon = _iconsByMode[_currentMode];
+        if (_isShutDown)
+            return;
 
-        var statusText = _currentMode switch
-        {
-            KeepAwakeMode.KeepSystemAwake => "computer stays awake",
-            KeepAwakeMode.KeepSystemAndDisplayAwake => "computer and display stay awake",
-            _ => "off",
-        };
-
-        _trayIcon.Text = _countdown.Remaining is { } remaining
-            ? $"{AppName}: {statusText}\nRemaining: {Countdown.FormatAsHoursMinutesSeconds(remaining)}"
-            : $"{AppName}: {statusText}";
+        _trayIcon.Show(_iconsByMode[_currentMode].Handle, TrayTooltip.Text(_currentMode, _countdown.Remaining));
     }
 
-    private void RefreshMenu()
+    private void Shutdown()
     {
-        _offItem.Checked = _currentMode == KeepAwakeMode.Off;
-        _keepSystemAwakeItem.Checked = _currentMode == KeepAwakeMode.KeepSystemAwake;
-        _keepSystemAndDisplayAwakeItem.Checked = _currentMode == KeepAwakeMode.KeepSystemAndDisplayAwake;
+        if (_isShutDown)
+            return;
 
-        foreach (ToolStripMenuItem durationItem in _durationMenu.DropDownItems)
-            durationItem.Checked = (int)durationItem.Tag! == _settings.DurationMinutes;
-
-        var remaining = _countdown.Remaining;
-        _remainingTimeItem.Visible = remaining is not null;
-        if (remaining is not null)
-            _remainingTimeItem.Text = $"Remaining: {Countdown.FormatAsHoursMinutesSeconds(remaining.Value)}";
-
-        _autostartItem.Checked = Autostart.IsEnabled;
+        _isShutDown = true;
+        PowerManager.ApplyOnCurrentThread(KeepAwakeMode.Off);
+        _window.StopTimer();
+        _trayIcon.Dispose();
+        _window.Quit();
     }
 
-    private static void DisposeIcons(Dictionary<KeepAwakeMode, Icon> icons)
+    private static void DisposeIcons(Dictionary<KeepAwakeMode, NativeIcon> icons)
     {
         foreach (var icon in icons.Values)
             icon.Dispose();
     }
 
-    protected override void ExitThreadCore()
+    public void Dispose()
     {
-        PowerManager.ApplyOnCurrentThread(KeepAwakeMode.Off);
-        _countdownTicker.Stop();
-        _trayIcon.Visible = false;
-        base.ExitThreadCore();
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
-            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-            _countdownTicker.Dispose();
-            _trayIcon.ContextMenuStrip?.Dispose();
-            _trayIcon.Dispose();
-            _menuHeaderFont.Dispose();
-            DisposeIcons(_iconsByMode);
-        }
-
-        base.Dispose(disposing);
+        _trayIcon.Dispose();
+        _window.Dispose();
+        DisposeIcons(_iconsByMode);
     }
 }
