@@ -1,3 +1,3 @@
 namespace CoffeeBreak;
 
-internal sealed record TrayMenuState(KeepAwakeMode Mode, int DurationMinutes, TimeSpan? Remaining, bool AutostartEnabled);
+internal sealed record TrayMenuState(KeepAwakeMode Mode, int DurationMinutes, CountdownStatus? Countdown, bool AutostartEnabled);

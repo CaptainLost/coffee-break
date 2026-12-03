@@ -13,8 +13,11 @@ internal static class TrayMenu
             DurationSubmenu(state.DurationMinutes),
         ];
 
-        if (state.Remaining is { } remaining)
-            entries.Add(new MenuCommand($"Remaining: {Countdown.FormatAsHoursMinutesSeconds(remaining)}", null, MenuMark.None, IsMarked: false, Enabled: false));
+        if (state.Countdown is { } countdown)
+        {
+            entries.Add(InformationItem(countdown.RemainingText));
+            entries.Add(InformationItem(countdown.EndsAtText));
+        }
 
         entries.AddRange(
         [
@@ -26,6 +29,9 @@ internal static class TrayMenu
 
         return entries;
     }
+
+    private static MenuCommand InformationItem(string text) =>
+        new(text, null, MenuMark.None, IsMarked: false, Enabled: false);
 
     private static MenuCommand ModeItem(string text, KeepAwakeMode mode, KeepAwakeMode currentMode) =>
         new(text, new TrayAction.SwitchMode(mode), MenuMark.Radio, mode == currentMode, Enabled: true);

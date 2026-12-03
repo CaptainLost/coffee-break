@@ -5,9 +5,12 @@ public sealed class TrayMenuTests
     private static TrayMenuState State(
         KeepAwakeMode mode = KeepAwakeMode.Off,
         int durationMinutes = KeepAwakeDurations.UnlimitedMinutes,
-        TimeSpan? remaining = null,
+        CountdownStatus? countdown = null,
         bool autostartEnabled = false) =>
-        new(mode, durationMinutes, remaining, autostartEnabled);
+        new(mode, durationMinutes, countdown, autostartEnabled);
+
+    private static readonly CountdownStatus RunningCountdown =
+        new(new TimeSpan(0, 42, 17), new DateTime(2026, 12, 3, 17, 35, 20), new DateTime(2026, 12, 3, 16, 53, 3));
 
     [Fact]
     public void Top_level_layout_matches_the_design()
@@ -69,12 +72,13 @@ public sealed class TrayMenuTests
         var menu = TrayMenu.Build(State(mode: KeepAwakeMode.KeepSystemAwake));
 
         Assert.DoesNotContain(menu.OfType<MenuCommand>(), item => item.Text.StartsWith("Remaining:", StringComparison.Ordinal));
+        Assert.DoesNotContain(menu.OfType<MenuCommand>(), item => item.Text.StartsWith("Ends", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Remaining_time_is_shown_disabled_during_a_countdown()
     {
-        var menu = TrayMenu.Build(State(mode: KeepAwakeMode.KeepSystemAwake, durationMinutes: 60, remaining: new TimeSpan(0, 42, 17)));
+        var menu = TrayMenu.Build(State(mode: KeepAwakeMode.KeepSystemAwake, durationMinutes: 60, countdown: RunningCountdown));
 
         var entryAfterSubmenu = menu[menu.ToList().FindIndex(entry => entry is MenuSubmenu) + 1];
 
@@ -82,6 +86,19 @@ public sealed class TrayMenuTests
         Assert.Equal("Remaining: 0:42:17", remaining.Text);
         Assert.False(remaining.Enabled);
         Assert.Null(remaining.Action);
+    }
+
+    [Fact]
+    public void End_time_follows_remaining_during_a_countdown()
+    {
+        var menu = TrayMenu.Build(State(mode: KeepAwakeMode.KeepSystemAwake, durationMinutes: 60, countdown: RunningCountdown));
+
+        var entryAfterRemaining = menu[menu.ToList().FindIndex(entry => entry is MenuSubmenu) + 2];
+
+        var endsAt = Assert.IsType<MenuCommand>(entryAfterRemaining);
+        Assert.Equal("Ends at 17:35", endsAt.Text);
+        Assert.False(endsAt.Enabled);
+        Assert.Null(endsAt.Action);
     }
 
     [Theory]

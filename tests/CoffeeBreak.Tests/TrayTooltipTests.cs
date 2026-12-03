@@ -17,8 +17,10 @@ public sealed class TrayTooltipTests
     [Fact]
     public void Appends_remaining_time_during_a_countdown()
     {
-        var text = TrayTooltip.Text(KeepAwakeMode.KeepSystemAndDisplayAwake, new TimeSpan(1, 5, 9));
+        var countdown = new CountdownStatus(new TimeSpan(1, 5, 9), new DateTime(2026, 12, 3, 17, 35, 0), new DateTime(2026, 12, 3, 16, 29, 51));
 
-        Assert.Equal("Coffee Break: computer and display stay awake\nRemaining: 1:05:09", text);
+        var text = TrayTooltip.Text(KeepAwakeMode.KeepSystemAndDisplayAwake, countdown);
+
+        Assert.Equal("Coffee Break: computer and display stay awake\nRemaining: 1:05:09\nEnds at 17:35", text);
     }
 }

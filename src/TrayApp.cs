@@ -48,7 +48,7 @@ internal sealed class TrayApp : IDisposable
 
     private void ShowMenu(int x, int y)
     {
-        var state = new TrayMenuState(_currentMode, _settings.DurationMinutes, _countdown.Remaining, Autostart.IsEnabled);
+        var state = new TrayMenuState(_currentMode, _settings.DurationMinutes, CurrentCountdownStatus(), Autostart.IsEnabled);
 
         switch (PopupMenu.Show(_window.Handle, TrayMenu.Build(state), x, y))
         {
@@ -157,12 +157,17 @@ internal sealed class TrayApp : IDisposable
         DisposeIcons(previousIcons);
     }
 
+    private CountdownStatus? CurrentCountdownStatus() =>
+        _countdown.Remaining is { } remaining && _settings.CountdownEndsAtUtc is { } endsAtUtc
+            ? new CountdownStatus(remaining, endsAtUtc.ToLocalTime(), DateTime.Now)
+            : null;
+
     private void RefreshTrayIcon()
     {
         if (_isShutDown)
             return;
 
-        _trayIcon.Show(_iconsByMode[_currentMode].Handle, TrayTooltip.Text(_currentMode, _countdown.Remaining));
+        _trayIcon.Show(_iconsByMode[_currentMode].Handle, TrayTooltip.Text(_currentMode, CurrentCountdownStatus()));
 
         if (_trayIcon.IsShown)
             _window.CancelTrayIconRetry();

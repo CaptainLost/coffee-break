@@ -4,7 +4,7 @@ internal static class TrayTooltip
 {
     public const string AppName = "Coffee Break";
 
-    public static string Text(KeepAwakeMode mode, TimeSpan? remaining)
+    public static string Text(KeepAwakeMode mode, CountdownStatus? countdown)
     {
         var status = mode switch
         {
@@ -13,8 +13,8 @@ internal static class TrayTooltip
             _ => "off",
         };
 
-        return remaining is { } timeLeft
-            ? $"{AppName}: {status}\nRemaining: {Countdown.FormatAsHoursMinutesSeconds(timeLeft)}"
-            : $"{AppName}: {status}";
+        return countdown is null
+            ? $"{AppName}: {status}"
+            : $"{AppName}: {status}\n{countdown.RemainingText}\n{countdown.EndsAtText}";
     }
 }
