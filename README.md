@@ -2,6 +2,15 @@
 
 A small Windows system tray app that keeps your PC awake - with a clear choice between keeping only the **computer** awake and keeping the **display** on too.
 
+## Download
+
+Grab the latest version from [Releases](https://github.com/CaptainLost/coffee-break/releases/latest):
+
+- `CoffeeBreak-<version>-win-x64.exe` - single file, runs on any 64-bit Windows 10/11.
+- `CoffeeBreak-<version>-win-x64-requires-dotnet.exe` - tiny file, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) installed.
+
+No installer: put the exe anywhere and run it. Windows SmartScreen may warn on first launch because the file is not code-signed - choose *More info* > *Run anyway*.
+
 ## Modes
 
 | Tray icon | Mode | What it does |
@@ -46,15 +55,25 @@ dotnet run --project src
 To get a single, self-contained executable:
 
 ```
-dotnet publish src -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+dotnet publish src -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
 ```
 
-The self-contained file is ~110 MB because it bundles the .NET runtime. Use `--self-contained false` instead for a small executable that requires the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) on the target machine.
+The self-contained file is ~50 MB because it bundles the .NET runtime. Use `--self-contained false` instead for a small executable that requires the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) on the target machine.
+
+## Releasing
+
+Pushing a version tag builds, tests and publishes both executables to GitHub Releases:
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
 
 ## Project layout
 
 ```
 CoffeeBreak.slnx
+.github/workflows/       release pipeline
 src/                     tray application (WinForms)
 tests/CoffeeBreak.Tests/ xUnit tests for settings, countdown and session restore
 ```
