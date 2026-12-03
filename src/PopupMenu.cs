@@ -8,8 +8,6 @@ namespace CoffeeBreak;
 
 internal sealed unsafe class PopupMenu
 {
-    private const string MenuWindowClass = "#32768";
-
     private HMENU _openMenu;
 
     public bool IsOpen => !_openMenu.IsNull;
@@ -67,13 +65,8 @@ internal sealed unsafe class PopupMenu
 
     private void RepaintOpenMenu()
     {
-        var window = HWND.Null;
-        while (!(window = PInvoke.FindWindowEx(HWND.Null, window, MenuWindowClass, null)).IsNull)
-        {
-            var shownMenu = PInvoke.SendMessage(window, PInvoke.MN_GETHMENU, default, default);
-            if (shownMenu.Value == (nint)_openMenu.Value)
-                PInvoke.InvalidateRect(window, (RECT*)null, true);
-        }
+        foreach (var window in MenuWindows.Showing(_openMenu))
+            PInvoke.InvalidateRect(window, (RECT*)null, true);
     }
 
     private static HMENU CreateMenu()

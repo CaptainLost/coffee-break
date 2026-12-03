@@ -75,3 +75,5 @@ FindWindowEx
 SendMessage
 InvalidateRect
 MN_GETHMENU
+GetWindowThreadProcessId
+GetCurrentThreadId
