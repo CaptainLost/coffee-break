@@ -28,6 +28,7 @@ internal sealed class TrayApp : IDisposable
         _window.TrayIconSizeMayHaveChanged += RecreateIconsIfTraySizeChanged;
         _window.TaskbarRecreated += OnTaskbarRecreated;
         _window.SessionEnding += Shutdown;
+        _window.CloseRequested += Shutdown;
 
         RecreateIconsIfTraySizeChanged();
         RestoreStateFromLastSession();

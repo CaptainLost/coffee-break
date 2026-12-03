@@ -62,6 +62,8 @@ internal sealed unsafe class TrayWindow : IDisposable
 
     public event Action? SessionEnding;
 
+    public event Action? CloseRequested;
+
     public HWND Handle { get; private set; }
 
     public int Run()
@@ -143,6 +145,9 @@ internal sealed unsafe class TrayWindow : IDisposable
                 break;
             case PInvoke.WM_ENDSESSION when wParam.Value != 0:
                 SessionEnding?.Invoke();
+                return default;
+            case PInvoke.WM_CLOSE:
+                CloseRequested?.Invoke();
                 return default;
         }
 

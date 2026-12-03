@@ -57,7 +57,7 @@ GetSystemMetrics
 GetSystemMetricsForDpi
 MonitorFromPoint
 GetDpiForMonitor
-WM_DESTROY
+WM_CLOSE
 WM_TIMER
 WM_CONTEXTMENU
 WM_LBUTTONDBLCLK
