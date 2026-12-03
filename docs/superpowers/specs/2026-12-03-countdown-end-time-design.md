@@ -6,9 +6,9 @@ The user wants to see when keep-awake will stop. Today the remaining time is onl
 
 ## Goals
 
-- Menu and tooltip show the end time: `Ends at 17:35`, or `Ends tomorrow at 01:35` when it falls on the next calendar day.
-- "Remaining" in an open menu ticks every second.
-- Both lines appear only while a countdown runs.
+- Menu and tooltip show remaining time and end time on one line: `Remaining: 0:42:17 (ends at 17:35)`, or `(ends tomorrow at 01:35)` when it falls on the next calendar day.
+- The line ticks every second in an open menu.
+- It appears only while a countdown runs.
 
 ## Non-goals
 
@@ -27,8 +27,8 @@ The user wants to see when keep-awake will stop. Today the remaining time is onl
 
 - 24-hour `HH:mm`, seconds dropped.
 - End time comes from the stored `CountdownEndsAtUtc` (set on every activation), converted to local time, so it does not jitter between ticks.
-- Tooltip: `Coffee Break: <status>\nRemaining: h:mm:ss\nEnds at HH:mm`.
-- Menu: `Ends at HH:mm` is a disabled item right after `Remaining`.
+- Tooltip: `Coffee Break: <status>\nRemaining: h:mm:ss (ends at HH:mm)`.
+- Menu: one disabled item `Remaining: h:mm:ss (ends at HH:mm)`; it was two lines until the user asked for one.
 - Live tick: on each countdown tick, if the menu is open and its structure is unchanged, top-level item texts are updated with `SetMenuItemInfo` and the open menu window is invalidated so it repaints.
 
 ## Risk
