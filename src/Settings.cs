@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace CoffeeBreak;
 
@@ -9,9 +10,12 @@ internal sealed class Settings
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
+        TypeInfoResolver = SettingsJsonContext.Default,
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+        Converters = { new JsonStringEnumConverter<KeepAwakeMode>(namingPolicy: null, allowIntegerValues: false) },
     };
+
+    private static JsonTypeInfo<Settings> TypeInfo => (JsonTypeInfo<Settings>)JsonOptions.GetTypeInfo(typeof(Settings));
 
     public KeepAwakeMode ModeToRestoreOnStartup { get; set; } = KeepAwakeMode.Off;
 
@@ -29,7 +33,7 @@ internal sealed class Settings
     {
         try
         {
-            var settings = JsonSerializer.Deserialize<Settings>(json, JsonOptions) ?? new Settings();
+            var settings = JsonSerializer.Deserialize(json, TypeInfo) ?? new Settings();
             settings.ReplaceInvalidValuesWithDefaults();
             return settings;
         }
@@ -39,7 +43,7 @@ internal sealed class Settings
         }
     }
 
-    public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
+    public string ToJson() => JsonSerializer.Serialize(this, TypeInfo);
 
     private void ReplaceInvalidValuesWithDefaults()
     {
