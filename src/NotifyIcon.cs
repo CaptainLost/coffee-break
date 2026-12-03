@@ -5,11 +5,16 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace CoffeeBreak;
 
-internal sealed unsafe class NotifyIcon(HWND owner, uint callbackMessage) : IDisposable
+internal sealed unsafe class NotifyIcon(HWND owner, uint callbackMessage, ShellNotifySender send) : IDisposable
 {
     private const uint IconId = 1;
 
-    private bool _isAdded;
+    public NotifyIcon(HWND owner, uint callbackMessage)
+        : this(owner, callbackMessage, SendToShell)
+    {
+    }
+
+    public bool IsShown { get; private set; }
 
     public void Show(HICON icon, string tooltip)
     {
@@ -19,42 +24,39 @@ internal sealed unsafe class NotifyIcon(HWND owner, uint callbackMessage) : IDis
         data.hIcon = icon;
         data.szTip = FitInto(tooltip, data.szTip.Length);
 
-        if (_isAdded)
+        if (IsShown)
         {
-            PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_MODIFY, &data);
+            send(NOTIFY_ICON_MESSAGE.NIM_MODIFY, ref data);
             return;
         }
 
-        _isAdded = PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, &data);
-        if (!_isAdded)
+        IsShown = send(NOTIFY_ICON_MESSAGE.NIM_ADD, ref data) || send(NOTIFY_ICON_MESSAGE.NIM_MODIFY, ref data);
+        if (!IsShown)
             return;
 
         data.uVersion = PInvoke.NOTIFYICON_VERSION_4;
-        PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_SETVERSION, &data);
+        send(NOTIFY_ICON_MESSAGE.NIM_SETVERSION, ref data);
     }
 
-    public void Readd() => _isAdded = false;
+    public void Readd() => IsShown = false;
 
     public void ShowBalloon(string title, string text, BalloonKind kind)
     {
-        if (!_isAdded)
+        if (!IsShown)
             return;
 
         var data = CreateData(NOTIFY_ICON_DATA_FLAGS.NIF_INFO);
         data.szInfoTitle = FitInto(title, data.szInfoTitle.Length);
         data.szInfo = FitInto(text, data.szInfo.Length);
         data.dwInfoFlags = kind == BalloonKind.Error ? NOTIFY_ICON_INFOTIP_FLAGS.NIIF_ERROR : NOTIFY_ICON_INFOTIP_FLAGS.NIIF_INFO;
-        PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_MODIFY, &data);
+        send(NOTIFY_ICON_MESSAGE.NIM_MODIFY, ref data);
     }
 
     public void Dispose()
     {
-        if (!_isAdded)
-            return;
-
         var data = CreateData(0);
-        PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_DELETE, &data);
-        _isAdded = false;
+        send(NOTIFY_ICON_MESSAGE.NIM_DELETE, ref data);
+        IsShown = false;
     }
 
     private NOTIFYICONDATAW CreateData(NOTIFY_ICON_DATA_FLAGS flags) => new()
@@ -64,6 +66,12 @@ internal sealed unsafe class NotifyIcon(HWND owner, uint callbackMessage) : IDis
         uID = IconId,
         uFlags = flags,
     };
+
+    private static bool SendToShell(NOTIFY_ICON_MESSAGE message, ref NOTIFYICONDATAW data)
+    {
+        fixed (NOTIFYICONDATAW* dataPointer = &data)
+            return PInvoke.Shell_NotifyIcon(message, dataPointer);
+    }
 
     private static ReadOnlySpan<char> FitInto(string text, int bufferLength) =>
         text.AsSpan(0, Math.Min(text.Length, bufferLength - 1));

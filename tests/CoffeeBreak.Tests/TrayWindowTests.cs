@@ -33,4 +33,30 @@ public sealed class TrayWindowTests
         Assert.True(closeRequested);
         Assert.True(loopEnded);
     }
+
+    [Fact]
+    public void Scheduled_tray_icon_retry_comes_due()
+    {
+        var retryDue = false;
+
+        var uiThread = new Thread(() =>
+        {
+            using var window = new TrayWindow();
+            window.TrayIconRetryDue += () =>
+            {
+                retryDue = true;
+                window.CancelTrayIconRetry();
+                window.Quit();
+            };
+
+            window.ScheduleTrayIconRetry();
+            window.Run();
+        });
+
+        uiThread.Start();
+        var finished = uiThread.Join(MessageLoopTimeout);
+
+        Assert.True(finished);
+        Assert.True(retryDue);
+    }
 }

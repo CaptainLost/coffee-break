@@ -16,6 +16,8 @@ internal sealed unsafe class TrayWindow : IDisposable
     private const uint KeyboardSelectNotification = 0x0401;
     private const nuint CountdownTimerId = 1;
     private const uint CountdownTimerIntervalMilliseconds = 1000;
+    private const nuint TrayIconRetryTimerId = 2;
+    private const uint TrayIconRetryIntervalMilliseconds = 2000;
 
     private readonly uint _taskbarCreatedMessage;
     private readonly HINSTANCE _instance;
@@ -64,6 +66,8 @@ internal sealed unsafe class TrayWindow : IDisposable
 
     public event Action? CloseRequested;
 
+    public event Action? TrayIconRetryDue;
+
     public HWND Handle { get; private set; }
 
     public int Run()
@@ -89,6 +93,10 @@ internal sealed unsafe class TrayWindow : IDisposable
     public void StartTimer() => PInvoke.SetTimer(Handle, CountdownTimerId, CountdownTimerIntervalMilliseconds, null);
 
     public void StopTimer() => PInvoke.KillTimer(Handle, CountdownTimerId);
+
+    public void ScheduleTrayIconRetry() => PInvoke.SetTimer(Handle, TrayIconRetryTimerId, TrayIconRetryIntervalMilliseconds, null);
+
+    public void CancelTrayIconRetry() => PInvoke.KillTimer(Handle, TrayIconRetryTimerId);
 
     public void Dispose()
     {
@@ -139,6 +147,9 @@ internal sealed unsafe class TrayWindow : IDisposable
                 return default;
             case PInvoke.WM_TIMER when wParam.Value == CountdownTimerId:
                 TimerTicked?.Invoke();
+                return default;
+            case PInvoke.WM_TIMER when wParam.Value == TrayIconRetryTimerId:
+                TrayIconRetryDue?.Invoke();
                 return default;
             case PInvoke.WM_DPICHANGED or PInvoke.WM_SETTINGCHANGE or PInvoke.WM_DISPLAYCHANGE:
                 TrayIconSizeMayHaveChanged?.Invoke();

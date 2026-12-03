@@ -29,6 +29,7 @@ internal sealed class TrayApp : IDisposable
         _window.TaskbarRecreated += OnTaskbarRecreated;
         _window.SessionEnding += Shutdown;
         _window.CloseRequested += Shutdown;
+        _window.TrayIconRetryDue += RefreshTrayIcon;
 
         RecreateIconsIfTraySizeChanged();
         RestoreStateFromLastSession();
@@ -162,6 +163,11 @@ internal sealed class TrayApp : IDisposable
             return;
 
         _trayIcon.Show(_iconsByMode[_currentMode].Handle, TrayTooltip.Text(_currentMode, _countdown.Remaining));
+
+        if (_trayIcon.IsShown)
+            _window.CancelTrayIconRetry();
+        else
+            _window.ScheduleTrayIconRetry();
     }
 
     private void Shutdown()
@@ -172,6 +178,7 @@ internal sealed class TrayApp : IDisposable
         _isShutDown = true;
         PowerManager.ApplyOnCurrentThread(KeepAwakeMode.Off);
         _window.StopTimer();
+        _window.CancelTrayIconRetry();
         _trayIcon.Dispose();
         _window.Quit();
     }
